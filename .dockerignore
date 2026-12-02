@@ -1,0 +1,9 @@
+.venv
+.git
+.groq_api_key
+.env
+__pycache__
+report.html
+report.json
+docs
+*.md
