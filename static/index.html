@@ -146,7 +146,7 @@
         </div>
       </div>
       <button class="run" id="run" type="submit">Run the agent</button>
-      <p class="note" id="limits">Fair-use limits apply on this public demo. A run usually takes 10&ndash;30 seconds.</p>
+      <p class="note" id="limits">Fair-use limits apply. A run usually takes 10&ndash;30 seconds.</p>
     </form>
 
     <section class="card activity" aria-live="polite">
@@ -180,7 +180,8 @@
   fetch("/api/limits").then(r => r.json()).then(l => {
     maxMb = l.max_pdf_mb; maxPages = l.max_pdf_pages;
     $("limMb").textContent = maxMb; $("limPg").textContent = maxPages;
-    $("limits").textContent = `Fair-use limits on this public demo: ${l.runs_per_10_min} runs per 10 minutes and ${l.runs_per_day} per day per visitor. A run usually takes 10–30 seconds.`;
+    const runs = (n) => `${n} run${n === 1 ? "" : "s"}`;
+    $("limits").textContent = `Fair-use limits: ${runs(l.runs_per_10_min)} per 10 minutes and ${runs(l.runs_per_day)} per day per visitor. A run usually takes 10–30 seconds.`;
   }).catch(() => {});
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

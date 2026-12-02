@@ -1,13 +1,13 @@
 # Evidence Duel
 
 **GitHub:** https://github.com/Sayuj63/evidence-duel
-**Live demo:** not deployed yet (planned: Hugging Face Spaces). The screenshot below is from the local web app.
 
 > B.Tech CSE assignment: **LangChain Agent Web Search**, ITM Skills University. Sayuj Pillai.
 
 Evidence Duel is a LangChain agent that checks a **PDF** against the **live web**. You ask one question. The agent searches the PDF and the web, then a separate CrewAI referee says whether the two sources **AGREE**, **CONFLICT**, or whether there is **INSUFFICIENT** evidence. Every verdict shows the PDF page numbers and clickable web links.
 
-![Evidence Duel web app showing a CONFLICT verdict with the agent's tool calls](docs/screenshot.png)
+![Evidence Duel start screen](docs/screenshots/01-start-screen.png)
+*The start screen: pick the sample PDF or upload one, type a question or click an example.*
 
 ## Features
 
@@ -17,8 +17,31 @@ Evidence Duel is a LangChain agent that checks a **PDF** against the **live web*
 - **Validated output.** Pydantic models check the question, every evidence item, every tool call and the final report.
 - **Source receipts.** PDF page numbers and web URLs on every result, plus an agent trace.
 - **Upload your own PDF** or use the bundled sample, `demo_claims.pdf`. Three example questions are one click away.
-- **Safe to share publicly.** Per-IP rate limits, a PDF size and page cap, and clear messages when Groq or DuckDuckGo is rate-limited.
+- **Safe to put online.** Per-IP rate limits, a PDF size and page cap, and clear messages when Groq or DuckDuckGo is rate-limited.
 - **Mobile friendly** single-page UI. The original command-line demo still works.
+
+## Screenshots
+
+All screenshots are from the web app running locally (`uvicorn app:app`).
+
+**Live agent activity.** The agent has already called `pdf_search` and is now running `web_search` with a query it wrote itself.
+![Agent tool calls streaming live mid-run](docs/screenshots/02-live-agent-progress.png)
+
+**CONFLICT: "Where is the Eiffel Tower located?"** The sample PDF says London; Wikipedia and Britannica say Paris.
+![CONFLICT verdict for the Eiffel Tower question](docs/screenshots/03-verdict-conflict-eiffel.png)
+
+**AGREE: "Who created Python?"** The PDF and the web both say Guido van Rossum.
+![AGREE verdict for the Python question](docs/screenshots/04-verdict-agree-python.png)
+
+**INSUFFICIENT: "What is the capital of Japan?"** The web says Tokyo, but the PDF never mentions it.
+![INSUFFICIENT verdict for the Japan question](docs/screenshots/05-verdict-insufficient-japan.png)
+
+**Agent trace.** The tool calls the LangChain agent made, in order, with its queries and how many results each returned.
+![Agent trace section](docs/screenshots/06-agent-trace.png)
+
+**Mobile view.** The same app on a 390 px phone screen: the form and the verdict cards stack in one column.
+
+<p><img src="docs/screenshots/09-mobile-start.png" alt="Mobile start screen" width="260"> <img src="docs/screenshots/08-mobile-verdict.png" alt="Mobile verdict view" width="260"></p>
 
 ## How it works
 
@@ -70,27 +93,6 @@ Example questions for the sample PDF:
 - `Who created Python?` → **AGREE**
 - `What is the capital of Japan?` → **INSUFFICIENT** (the PDF does not mention it)
 
-## Deploy
-
-The same `Dockerfile` works on **Hugging Face Spaces** and **Fly.io**. It listens on port 7860 and runs as a non-root user (uid 1000).
-
-**Hugging Face Spaces (Docker SDK).** Create a Docker Space, push this code to it, and use `README_SPACE.md` as the Space's `README.md` (it holds the Spaces settings: `sdk: docker`, `app_port: 7860`). Add `GROQ_API_KEY` under Settings → Variables and secrets.
-
-```bash
-hf auth login
-hf repo create evidence-duel --repo-type space --space_sdk docker
-git clone https://huggingface.co/spaces/<user>/evidence-duel space && cd space
-cp -r ../{app.py,main.py,models.py,reviewer.py,report_html.py,search_tools.py,requirements.txt,Dockerfile,demo_claims.pdf,static} .
-cp ../README_SPACE.md README.md && git add . && git commit -m "Deploy Evidence Duel" && git push
-```
-
-**Fly.io.** `fly.toml` is ready (Fly needs a payment method on the account first). The app runs on one `shared-cpu-1x` machine with 1 GB RAM in Singapore (`sin`, the closest Fly region to India). `auto_stop_machines` turns it off when idle and `auto_start_machines` wakes it on the next request, so it costs almost nothing when unused.
-
-```bash
-fly auth login
-./deploy.sh    # creates the app, sends GROQ_API_KEY as a secret without printing it, deploys
-```
-
 ## Abuse protection
 
 The public URL spends the owner's Groq quota, so `app.py` adds:
@@ -105,6 +107,12 @@ The public URL spends the owner's Groq quota, so `app.py` adds:
 
 Cheap checks (question length, file type, size, pages) run before any AI call. Groq rate limits and DuckDuckGo failures are turned into short, friendly messages instead of stack traces.
 
+**Per-visitor rate limit reached:**
+![Rate limit message](docs/screenshots/07-rate-limit-message.png)
+
+**Groq's own rate limit reached** (the free tier allows 8,000 tokens per minute):
+![Groq rate limit message](docs/screenshots/10-groq-rate-limit-message.png)
+
 ## Tech stack
 
 | Part | Tool |
@@ -116,7 +124,6 @@ Cheap checks (question length, file type, size, pages) run before any AI call. G
 | Reviewer | CrewAI `Agent`, `Task`, `Crew` with a small Groq adapter |
 | Data contracts | Pydantic v2 |
 | Web app | FastAPI, Uvicorn, plain HTML/CSS/JS (no build step) |
-| Hosting | Docker: Hugging Face Spaces or Fly.io (auto-stop) |
 
 ## Files
 
@@ -129,10 +136,14 @@ Cheap checks (question length, file type, size, pages) run before any AI call. G
 | `report_html.py` | Shared report renderer for the web app and `report.html` |
 | `app.py` | FastAPI server, streaming endpoint, rate limits |
 | `static/index.html` | Single-page web UI |
-| `Dockerfile`, `README_SPACE.md`, `fly.toml`, `deploy.sh` | Deployment (HF Spaces / Fly.io) |
+| `Dockerfile`, `README_SPACE.md`, `fly.toml`, `deploy.sh` | Optional deployment files |
 
 See [VIVA.md](VIVA.md) for the two-minute explanation and likely viva questions.
 
 ## Limits
 
 Scanned PDFs need OCR before text extraction. BM25 is keyword search, so unusual paraphrases may be missed. Web snippets can be incomplete or outdated; open the links before treating a verdict as fact. The Groq API key needs available quota. Rate limits are kept in memory, so they reset when the machine restarts (fine for one small machine).
+
+## Deployment (optional)
+
+The project runs locally and is not deployed. If it is ever put online, the `Dockerfile` works on Hugging Face Spaces (port 7860, non-root user uid 1000; use `README_SPACE.md` as the Space's README and add `GROQ_API_KEY` as a secret) and on Fly.io (`fly.toml` plus `./deploy.sh`; Fly needs a payment method on the account).

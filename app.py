@@ -55,9 +55,10 @@ class RateLimiter:
                 for window, limit in windows:
                     recent = [t for t in hits if now - t <= window]
                     if len(recent) >= limit:
-                        wait = int(window - (now - recent[0])) + 1
+                        wait = int(window - (now - recent[0])) + 1 if recent else window
                         who = "This demo has" if key == "*global*" else "You have"
-                        return f"{who} reached the limit of {limit} runs per {_human(window)}. Try again in about {_human(wait)}."
+                        runs = "run" if limit == 1 else "runs"
+                        return f"{who} reached the limit of {limit} {runs} per {_human(window)}. Try again in about {_human(wait)}."
             self.hits[ip].append(now)
             self.hits["*global*"].append(now)
         return None

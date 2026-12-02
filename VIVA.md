@@ -44,11 +44,11 @@ If the examiner gives a new question, run `./run_demo.sh --live`, press Enter fo
 
 **Does the web view match the CLI report?** Yes. `report_html.py` has one function, `render_fragment`, used by both. The CLI wraps it in a full page (`report.html`); the web app inserts it into its page.
 
-**How is it deployed?** With Docker. The same `Dockerfile` works on Hugging Face Spaces (port 7860, non-root user uid 1000, `sdk: docker` in `README_SPACE.md`) and on Fly.io (`fly.toml`, small machine that stops when idle and starts on the next request). The Groq key is set as a platform secret, never put in the code or in Git.
+**Is it deployed?** No, it runs locally for the demo. It is ready for Docker hosting: The same `Dockerfile` works on Hugging Face Spaces (port 7860, non-root user uid 1000, `sdk: docker` in `README_SPACE.md`) and on Fly.io (`fly.toml`, small machine that stops when idle and starts on the next request). The Groq key is set as a platform secret, never put in the code or in Git.
 
 **Why is the Docker image big?** CrewAI brings many dependencies. That is why we use a Docker host instead of a serverless platform with small bundle limits.
 
-**Why rate limiting?** The public link spends my Groq quota. Each visitor (by IP address) gets 4 runs per 10 minutes and 15 per day. The whole site gets 150 runs per day, and only 2 runs at the same time. Extra requests get HTTP 429 or 503 with a friendly message.
+**Why rate limiting?** If the app is put online, every run spends my Groq quota. Each visitor (by IP address) gets 4 runs per 10 minutes and 15 per day. The whole site gets 150 runs per day, and only 2 runs at the same time. Extra requests get HTTP 429 or 503 with a friendly message.
 
 **How does the rate limiter work?** It is a sliding window kept in memory: a list of request times per IP. Old times are removed; if the count in the window is at the limit, the request is refused. It resets if the server restarts, which is fine for one small machine. With several machines I would use Redis.
 
@@ -56,6 +56,6 @@ If the examiner gives a new question, run `./run_demo.sh --live`, press Enter fo
 
 **What other abuse checks are there?** The PDF must start with `%PDF`, be at most 5 MB and 30 pages, and the question must be 3 to 500 characters. These cheap checks run before any AI call. A run is stopped after 150 seconds. The agent itself is limited to 2 tool calls and 4 model calls.
 
-**What happens if Groq or DuckDuckGo is rate-limited?** `friendly_error()` turns a Groq 429 into "The Groq AI service is rate-limited right now. Please wait a minute and try again." Web search retries on a different engine. If it still fails, the app says web search is busy instead of giving a misleading INSUFFICIENT verdict.
+**What happens if Groq or DuckDuckGo is rate-limited?** (This really happened while taking the screenshots: Groq's free tier allows 8,000 tokens per minute.) `friendly_error()` turns a Groq 429 into "The Groq AI service is rate-limited right now. Please wait a minute and try again." Web search retries on a different engine. If it still fails, the app says web search is busy instead of giving a misleading INSUFFICIENT verdict.
 
 **Is the API key safe?** It is read from an environment variable or the `.groq_api_key` file, which is in `.gitignore` and `.dockerignore`. It is never sent to the browser.
